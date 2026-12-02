@@ -63,6 +63,9 @@ Windows-Codesigning-Zertifikat benötigt.
 
 - Der Windows-Pfad für KI-Upscaling (Real-ESRGAN-Binary + DLLs) wurde nur automatisiert eingerichtet,
   aber mangels Windows-Testrechner nicht manuell verifiziert – vor Verlass darauf einmal selbst testen.
+- KI-Upscaling arbeitet blockweise (je ca. 3 GB Zwischenspeicher im Temp-Ordner, abhängig von der Auflösung) und
+  läuft immer nur für eine Datei gleichzeitig, auch bei höherer Einstellung „Gleichzeitige Konvertierungen“. Vor dem
+  Start wird der freie Speicherplatz geprüft; übrig gebliebene Zwischenordner werden beim nächsten App-Start gelöscht.
 - KI-Upscaling ist deutlich langsamer als reine FFmpeg-Skalierung (neuronales Netz pro Einzelbild)
   und nutzt aktuell nur ein Allzweck-Modell (realesrgan-x4plus, feste 4×-Vergrößerung, danach exaktes
   Nachskalieren auf die Zielauflösung).

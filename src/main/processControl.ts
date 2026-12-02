@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { setPriority, constants as osConstants } from 'node:os';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -41,5 +42,16 @@ export async function resumeProcess(pid: number): Promise<void> {
     await runWindowsProcCtl(pid, 'NtResumeProcess');
   } else {
     process.kill(pid, 'SIGCONT');
+  }
+}
+
+// Konvertierungen laufen mit niedrigerer Priorität, damit macOS/Windows und
+// die App-Oberfläche auch bei voller Auslastung bedienbar bleiben.
+export function lowerPriority(pid: number | undefined): void {
+  if (!pid) return;
+  try {
+    setPriority(pid, osConstants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {
+    // Prozess bereits beendet oder Priorität nicht änderbar – unkritisch.
   }
 }

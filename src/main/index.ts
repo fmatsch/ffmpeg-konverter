@@ -3,6 +3,7 @@ import path from 'node:path';
 import { registerIpcHandlers } from './ipc';
 import { buildAppMenu } from './menu';
 import { getAppSettings, setAppSettings } from './store';
+import { cleanupStaleAiTempDirs } from './aiUpscale';
 
 // dist-electron/main -> Projektwurzel für dist (Renderer) und public (Icons)
 const APP_ROOT = path.join(__dirname, '../..');
@@ -72,6 +73,7 @@ if (gotLock) {
   const { watcher } = registerIpcHandlers(() => mainWindow);
 
   app.whenReady().then(() => {
+    void cleanupStaleAiTempDirs();
     const saved = getAppSettings();
     watcher.configure(saved.watch, null, saved.concurrency);
     createWindow();

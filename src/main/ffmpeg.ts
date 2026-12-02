@@ -6,7 +6,7 @@ import { getFfmpegPath } from './ffmpegBinary';
 import { buildFfmpegArgs } from './buildArgs';
 import { resolveVideoCodecCandidates } from './hardwareEncoders';
 import { runAiUpscalePipeline } from './aiUpscale';
-import { suspendProcess, resumeProcess } from './processControl';
+import { suspendProcess, resumeProcess, lowerPriority } from './processControl';
 import { getFormat, VIDEO_CODECS } from '@shared/formats';
 import { isAiUpscaleApplicable } from '@shared/aiUpscale';
 import type { JobSettings, JobUpdatePayload, MediaInfo } from '@shared/types';
@@ -40,6 +40,8 @@ export class ConversionQueue extends EventEmitter {
   private concurrency = 1;
   private pending: QueueJobInput[] = [];
   private running = new Map<string, RunningJob>();
+  // IDs der gestarteten KI-Upscaling-Jobs (werden synchron in pump() eingetragen).
+  private aiActive = new Set<string>();
 
   setConcurrency(value: number): void {
     this.concurrency = Math.max(1, Math.min(4, value));
@@ -92,28 +94,56 @@ export class ConversionQueue extends EventEmitter {
     this.emit('update', payload);
   }
 
+  private isAiJob(job: QueueJobInput): boolean {
+    return (
+      getFormat(job.settings.formatKey).kind === 'video' &&
+      job.mediaInfo !== null &&
+      isAiUpscaleApplicable(job.settings, job.mediaInfo)
+    );
+  }
+
   private pump(): void {
-    while (this.running.size < this.concurrency && this.pending.length > 0) {
-      const job = this.pending.shift();
-      if (job) void this.runJob(job);
+    while (this.running.size < this.concurrency) {
+      // KI-Upscaling belastet GPU und Festplatte so stark, dass immer nur ein
+      // solcher Job gleichzeitig läuft; andere Jobs dürfen daran vorbeiziehen.
+      const idx = this.pending.findIndex((j) => !this.isAiJob(j) || this.aiActive.size === 0);
+      if (idx === -1) return;
+      const [job] = this.pending.splice(idx, 1);
+      if (this.isAiJob(job)) this.aiActive.add(job.id);
+      // runJob trägt den Job synchron in this.running ein; sonst würde diese
+      // Schleife das Limit nie erreichen und alle Jobs auf einmal starten.
+      void this.runJob(job);
     }
   }
 
   private async runJob(job: QueueJobInput): Promise<void> {
+    const runningEntry: RunningJob = { process: null, canceled: false, paused: false };
+    this.running.set(job.id, runningEntry);
+    try {
+      await this.executeJob(job, runningEntry);
+    } finally {
+      this.running.delete(job.id);
+      this.aiActive.delete(job.id);
+      this.pump();
+    }
+  }
+
+  private async executeJob(job: QueueJobInput, runningEntry: RunningJob): Promise<void> {
     this.emitUpdate({ id: job.id, status: 'running' });
     try {
       await mkdir(dirname(job.outputPath), { recursive: true });
     } catch (error) {
       this.emitUpdate({ id: job.id, status: 'error', error: (error as Error).message });
-      this.pump();
+      return;
+    }
+    if (runningEntry.canceled) {
+      this.emitUpdate({ id: job.id, status: 'canceled' });
       return;
     }
 
-    const runningEntry: RunningJob = { process: null, canceled: false, paused: false };
-    this.running.set(job.id, runningEntry);
-
     const registerProcess = (proc: ChildProcessWithoutNullStreams | null): void => {
       runningEntry.process = proc;
+      lowerPriority(proc?.pid);
       // Falls während einer Pause die nächste Pipeline-Stufe (KI-Upscaling
       // z. B.) startet, sofort wieder anhalten statt kurz weiterlaufen zu lassen.
       if (proc?.pid && runningEntry.paused) void suspendProcess(proc.pid);
@@ -130,7 +160,6 @@ export class ConversionQueue extends EventEmitter {
           },
           { registerProcess, isCanceled: () => runningEntry.canceled }
         );
-        this.running.delete(job.id);
         this.emitUpdate(
           result === 'canceled'
             ? { id: job.id, status: 'canceled' }
@@ -140,15 +169,12 @@ export class ConversionQueue extends EventEmitter {
         await this.runSinglePass(job, runningEntry);
       }
     } catch (error) {
-      this.running.delete(job.id);
-      if (!runningEntry.canceled) {
-        this.emitUpdate({ id: job.id, status: 'error', error: (error as Error).message });
-      } else {
-        this.emitUpdate({ id: job.id, status: 'canceled' });
-      }
+      this.emitUpdate(
+        runningEntry.canceled
+          ? { id: job.id, status: 'canceled' }
+          : { id: job.id, status: 'error', error: (error as Error).message }
+      );
     }
-
-    this.pump();
   }
 
   private async runSinglePass(job: QueueJobInput, runningEntry: RunningJob): Promise<void> {
@@ -164,7 +190,10 @@ export class ConversionQueue extends EventEmitter {
 
     let lastError: string | null = null;
     for (const codecChoice of candidates) {
-      if (runningEntry.canceled) return;
+      if (runningEntry.canceled) {
+        this.emitUpdate({ id: job.id, status: 'canceled' });
+        return;
+      }
       const args = buildFfmpegArgs({
         inputPath: job.inputPath,
         outputPath: job.outputPath,
@@ -174,12 +203,10 @@ export class ConversionQueue extends EventEmitter {
 
       const outcome = await this.spawnAttempt(job, args, runningEntry);
       if (outcome.status === 'success') {
-        this.running.delete(job.id);
         this.emitUpdate({ id: job.id, status: 'done', progress: { percent: 100 } });
         return;
       }
       if (outcome.status === 'canceled') {
-        this.running.delete(job.id);
         this.emitUpdate({ id: job.id, status: 'canceled' });
         return;
       }
@@ -189,7 +216,6 @@ export class ConversionQueue extends EventEmitter {
       // der Software-Encoder als garantierter Fallback.
     }
 
-    this.running.delete(job.id);
     this.emitUpdate({ id: job.id, status: 'error', error: lastError ?? 'Konvertierung fehlgeschlagen.' });
   }
 
@@ -201,6 +227,7 @@ export class ConversionQueue extends EventEmitter {
     return new Promise((resolve) => {
       const proc = spawn(getFfmpegPath(), args, { windowsHide: true });
       runningEntry.process = proc;
+      lowerPriority(proc.pid);
       if (runningEntry.paused && proc.pid) void suspendProcess(proc.pid);
 
       let stderrTail = '';
