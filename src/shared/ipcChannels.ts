@@ -16,5 +16,7 @@ export const IPC = {
   openPath: 'shell:openPath',
   showItemInFolder: 'shell:showItemInFolder',
   languageChanged: 'app:languageChanged',
-  watchJobAdded: 'watch:jobAdded'
+  watchJobAdded: 'watch:jobAdded',
+  checkForUpdate: 'update:check',
+  openDownloadPage: 'update:openDownloadPage'
 } as const;

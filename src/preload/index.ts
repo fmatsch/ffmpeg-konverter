@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { IPC } from '@shared/ipcChannels';
-import type { AppSettings, Job, JobUpdatePayload, MediaInfo, Preset, StartQueueRequest } from '@shared/types';
+import type { AppSettings, Job, JobUpdatePayload, MediaInfo, Preset, StartQueueRequest, UpdateInfo } from '@shared/types';
 import type { ConverterApi } from '@shared/api';
 
 const api: ConverterApi = {
@@ -35,6 +35,9 @@ const api: ConverterApi = {
     ipcRenderer.on(IPC.languageChanged, listener);
     return () => ipcRenderer.removeListener(IPC.languageChanged, listener);
   },
+
+  checkForUpdate: (): Promise<UpdateInfo | null> => ipcRenderer.invoke(IPC.checkForUpdate),
+  openDownloadPage: (): Promise<void> => ipcRenderer.invoke(IPC.openDownloadPage),
 
   getAppSettings: (): Promise<AppSettings> => ipcRenderer.invoke(IPC.getAppSettings),
   setAppSettings: (settings: AppSettings): Promise<void> => ipcRenderer.invoke(IPC.setAppSettings, settings),

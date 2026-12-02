@@ -168,6 +168,11 @@ export interface JobUpdatePayload {
   mediaInfo?: MediaInfo;
 }
 
+export interface UpdateInfo {
+  version: string;
+  url: string;
+}
+
 export interface WatchSettings {
   enabled: boolean;
   folder: string | null;

@@ -559,3 +559,19 @@ input[type='range'] {
 .watch-panel__copy {
   margin-bottom: 12px;
 }
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 24px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg-elevated));
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.update-banner__actions {
+  display: flex;
+  gap: 8px;
+}

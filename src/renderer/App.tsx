@@ -8,6 +8,7 @@ import { PresetBar } from './components/PresetBar';
 import { SettingsPanel } from './components/SettingsPanel';
 import { OutputSettings } from './components/OutputSettings';
 import { WatchFolderPanel } from './components/WatchFolderPanel';
+import { UpdateBanner } from './components/UpdateBanner';
 
 export default function App() {
   const { t, i18n } = useTranslation();
@@ -48,6 +49,7 @@ export default function App() {
   return (
     <div className="app">
       <Header />
+      <UpdateBanner />
       <main className="app-main">
         <section className="app-main__left">
           <Dropzone />

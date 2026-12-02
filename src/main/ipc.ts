@@ -4,6 +4,7 @@ import { probeFile } from './probe';
 import { ConversionQueue, type QueueJobInput } from './ffmpeg';
 import { resolveOutputPath } from './outputPath';
 import { FolderWatcher } from './watcher';
+import { checkForUpdate, DOWNLOAD_PAGE_URL } from './updateCheck';
 import { MEDIA_EXTENSIONS } from '@shared/watch';
 import { getAppSettings, setAppSettings, getCustomPresets, saveCustomPreset, deleteCustomPreset } from './store';
 import type { AppSettings, JobUpdatePayload, Preset, StartQueueRequest } from '@shared/types';
@@ -98,6 +99,12 @@ export function registerIpcHandlers(getWindow: () => BrowserWindow | null): { qu
 
   ipcMain.handle(IPC.deletePreset, async (_event, id: string) => {
     deleteCustomPreset(id);
+  });
+
+  ipcMain.handle(IPC.checkForUpdate, async () => checkForUpdate());
+
+  ipcMain.handle(IPC.openDownloadPage, async () => {
+    await shell.openExternal(DOWNLOAD_PAGE_URL);
   });
 
   ipcMain.handle(IPC.openPath, async (_event, filePath: string) => {

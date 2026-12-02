@@ -14,6 +14,7 @@ Benutzerfreundlicher Video- und Audio-Konverter für Windows und macOS auf Basis
 - Zielordner, Dateinamensmuster und Konfliktbehandlung frei konfigurierbar
 - Ordnerüberwachung: Neue Dateien in einem beobachteten Ordner werden automatisch ins voreingestellte Zielformat konvertiert (Ergebnisse standardmäßig im Unterordner „Konvertiert“; läuft, solange die App geöffnet ist – unter macOS auch bei geschlossenem Fenster)
 - Pause/Fortsetzen laufender Konvertierungen (echtes OS-Pausieren, macOS/Linux via SIGSTOP/SIGCONT, Windows via NtSuspendProcess)
+- Update-Hinweis: Beim Start prüft die App auf GitHub, ob es eine neuere Version gibt, und zeigt einen Hinweis mit Download-Knopf (kein automatisches Installieren, das ginge unter macOS nur mit Apple-Zertifikat)
 - Hardware-Beschleunigung (VideoToolbox/NVENC/QuickSync/AMF) für H.264/H.265 mit automatischem Software-Fallback, falls keine passende GPU verfügbar ist
 - Echtes KI-Upscaling (Real-ESRGAN, neuronales Netz) als Alternative zur klassischen Interpolation beim Hochskalieren
 

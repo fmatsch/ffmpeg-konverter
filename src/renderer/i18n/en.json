@@ -207,5 +207,10 @@
     "processExisting": "Also convert files already in the folder when enabling",
     "targetFormat": "Target format & settings",
     "copyCurrent": "Use current settings"
+  },
+  "update": {
+    "available": "New version {{version}} available.",
+    "download": "Download",
+    "later": "Later"
   }
 }

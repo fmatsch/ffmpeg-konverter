@@ -1,4 +1,4 @@
-import type { AppSettings, Job, JobUpdatePayload, MediaInfo, Preset, StartQueueRequest } from './types';
+import type { AppSettings, Job, JobUpdatePayload, MediaInfo, Preset, StartQueueRequest, UpdateInfo } from './types';
 
 export interface ConverterApi {
   selectInputFiles: () => Promise<string[]>;
@@ -15,6 +15,9 @@ export interface ConverterApi {
   onJobUpdate: (callback: (payload: JobUpdatePayload) => void) => () => void;
   onWatchJobAdded: (callback: (job: Job) => void) => () => void;
   onLanguageChanged: (callback: (lang: AppSettings['language']) => void) => () => void;
+
+  checkForUpdate: () => Promise<UpdateInfo | null>;
+  openDownloadPage: () => Promise<void>;
 
   getAppSettings: () => Promise<AppSettings>;
   setAppSettings: (settings: AppSettings) => Promise<void>;

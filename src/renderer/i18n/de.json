@@ -207,5 +207,10 @@
     "processExisting": "Bereits vorhandene Dateien beim Aktivieren ebenfalls konvertieren",
     "targetFormat": "Zielformat & Einstellungen",
     "copyCurrent": "Aktuelle Einstellungen übernehmen"
+  },
+  "update": {
+    "available": "Neue Version {{version}} verfügbar.",
+    "download": "Herunterladen",
+    "later": "Später"
   }
 }
